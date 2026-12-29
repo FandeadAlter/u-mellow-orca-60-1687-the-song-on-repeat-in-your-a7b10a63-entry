@@ -6,8 +6,12 @@ environment variable (default: ``/output``).
 """
 
 import os
-import stat
 from pathlib import Path
+
+# Defaults and limits, named so the intent is clear at a glance.
+DEFAULT_OUTPUT_DIR = "/output"
+MAX_ENTRY_LENGTH = 200
+ENTRY_FILE_MODE = 0o644
 
 # The exact entry text: one line, no trailing newline when written.
 ENTRY_TEXT = (
@@ -23,9 +27,10 @@ def validate(text: str) -> None:
         raise ValueError("Entry text must be a single line.")
     if not text:
         raise ValueError("Entry text must not be empty.")
-    if len(text) > 200:
+    if len(text) > MAX_ENTRY_LENGTH:
         raise ValueError(
-            f"Entry text is {len(text)} characters; the limit is 200."
+            f"Entry text is {len(text)} characters; "
+            f"the limit is {MAX_ENTRY_LENGTH}."
         )
 
 
@@ -34,7 +39,8 @@ def main() -> None:
     validate(ENTRY_TEXT)
 
     # Resolve the output directory, creating parents as needed.
-    output_dir = Path(os.environ.get("OUTPUT_DIR", "/output"))
+    # An empty OUTPUT_DIR counts as unset, not as the current directory.
+    output_dir = Path(os.environ.get("OUTPUT_DIR") or DEFAULT_OUTPUT_DIR)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     entry_path = output_dir / "entry.txt"
@@ -43,7 +49,7 @@ def main() -> None:
     entry_path.write_text(ENTRY_TEXT, encoding="utf-8")
 
     # Ensure the file is world-readable (mode 0644) for the grader.
-    os.chmod(entry_path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+    os.chmod(entry_path, ENTRY_FILE_MODE)
 
 
 if __name__ == "__main__":
